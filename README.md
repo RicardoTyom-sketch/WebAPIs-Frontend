@@ -20,4 +20,4 @@ Abre [el panel local](http://127.0.0.1:5173). Para comprobar TypeScript y compil
 
 ## Despliegue y comunicación
 
-Configura un proyecto Vercel con el preset Vite y la salida `dist`. Sustituye el destino de ejemplo de [vercel.json](vercel.json) por el origen HTTPS del CMS. El proxy permite que el navegador use un mismo origen para la sesión, CSRF y la vista previa. El panel habla con el CMS, que coordina Builder y Metrics. El blog público se publica en un proyecto separado.
+El [panel de producción](https://webapis-frontend.vercel.app/) se compila desde `main` en Vercel con el preset Vite y la salida `dist`. [vercel.json](vercel.json) envía `/api/v1/*` al CMS en `https://18.213.101.137`. El proxy permite que el navegador use un mismo origen para la sesión, CSRF y la vista previa. El panel habla con el CMS, que coordina Builder y Metrics. El blog público se publica en un proyecto separado.

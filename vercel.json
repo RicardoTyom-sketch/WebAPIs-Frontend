@@ -7,7 +7,7 @@
   "rewrites": [
     {
       "source": "/api/v1/:path*",
-      "destination": "https://cms.example.invalid/api/v1/:path*"
+      "destination": "https://18.213.101.137/api/v1/:path*"
     }
   ],
   "headers": [
