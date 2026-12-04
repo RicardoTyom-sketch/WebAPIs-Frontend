@@ -1,11 +1,11 @@
 export type Status = 'BORRADOR' | 'LISTO';
 export type Session = { username: string; csrf_token: string };
-export type Blog = { blog_id: number; name: string; description: string | null };
+export type Blog = { blog_id: number; name: string; description: string | null; portrait_alt: string | null };
 export type PostInput = { title: string; slug: string; content: string };
 export type PostSummary = Omit<PostInput, 'content'> & { post_id: number; status: Status; updated_at: string };
 export type Post = PostInput & PostSummary & { blog_id: number; cover_alt: string | null };
 export type Section = { title: string; content: string; order: number };
-export type LandingData = { headline: string; summary: string | null; sections: Section[] };
+export type LandingData = { headline: string; summary: string | null; sections: Section[]; updated_at?: string };
 export type Build = { build_id: string; built_at: string; preview_url: string; stale?: boolean };
 export type Publication = {
   build_id: string;

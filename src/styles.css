@@ -82,6 +82,11 @@ input[type=file]::file-selector-button { padding: .3rem .45rem; background: var(
 .sidebar-brand { display: flex; align-items: center; gap: .65rem; font-size: 1.15rem; font-weight: 750; text-decoration: none; color: var(--ink); }
 .blog-context { display: grid; margin: 1.8rem 0 1.15rem; align-items: center; min-height: 2.5rem; color: var(--quiet); font-size: .9rem; overflow-wrap: anywhere; }
 .blog-context > span { border-block: 1px solid var(--line); padding: .6rem .2rem; }
+.blog-context label { gap: .3rem; }
+.new-blog { margin-top: .6rem; justify-self: start; }
+.blog-config { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; align-items: start; }
+.portrait-preview { max-width: 22rem; }
+@media (max-width: 48rem) { .blog-config { grid-template-columns: 1fr; } }
 .sidebar nav { display: grid; gap: .28rem; }
 .sidebar nav a {
   display: flex; align-items: center; gap: .75rem; padding: .64rem .55rem; text-decoration: none;
@@ -147,6 +152,18 @@ small { display: block; font-size: .82rem; margin-top: .3rem; font-weight: 400; 
 fieldset { min-width: 0; margin: 0; }
 legend { font-weight: 700; background: var(--surface); border: 1px solid var(--line); border-radius: .35rem; padding: .2rem .6rem; }
 .landing-form { max-width: 54rem; }
+.entry-search { display: flex; align-items: end; flex-wrap: wrap; gap: .5rem; }
+.blog-list { list-style: none; display: grid; padding-block: 0; }
+.blog-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .7rem 1rem; padding-block: 1rem; }
+.blog-list li + li { border-top: 1px solid var(--line); }
+.blog-list h2 { font-size: 1.12rem; }
+.blog-list p { color: var(--muted); margin-top: .2rem; }
+.overview-counts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0 0 1rem; border-block: 1px solid var(--line); }
+.overview-counts div { padding: .8rem clamp(.45rem, 2vw, 1rem); }
+.overview-counts div + div { border-left: 1px solid var(--line); }
+.overview-counts dt { overflow-wrap: anywhere; }
+.overview-counts dd { margin: .2rem 0 0; font-size: 1.8rem; font-weight: 700; }
+.overview-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: .8rem; }
 .setup { max-width: 34rem; margin-inline: auto; }
 .setup p { color: var(--quiet); margin-top: .4rem; }
 .preview-card iframe { display: block; width: 100%; height: max(62vh, 26rem); border: 0; border-top: 1px solid var(--line); background: #f8fbf7; }

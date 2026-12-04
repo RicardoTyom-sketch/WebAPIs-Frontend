@@ -145,7 +145,7 @@ export function EntryEditor({ blogId, id }: { blogId: number; id?: number }) {
   }
 
   function deleteCover() {
-    if (!post) return;
+    if (!post || !window.confirm('¿Quitar la portada de esta publicación?')) return;
     void act(async () => {
       await api('/posts/' + post.post_id + '/cover', { method: 'DELETE' });
       setPost({ ...post, cover_alt: null });

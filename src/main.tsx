@@ -4,21 +4,32 @@ import { createRoot } from 'react-dom/client';
 import { ApiError, api, describe, json, setSession } from './api';
 import type { Blog, Session } from './api';
 import { EntryEditor } from './EntryEditor';
-import { Entries, LandingEditor, MetricsView, PublicationView } from './views';
+import { BlogSettings } from './BlogSettings';
+import { SiteContent } from './SiteContent';
+import { BlogLibrary, DeploymentSettings, Overview } from './WorkspacePages';
+import { Entries, MetricsView, PublicationView } from './views';
 import { Feedback } from './ui';
 import './styles.css';
 
-type Route = { kind: 'entries' | 'new' | 'edit' | 'landing' | 'publication' | 'metrics'; id?: number };
+type Route = { kind: 'overview' | 'blogs' | 'new-blog' | 'blog-data' | 'profile' | 'sections' |
+  'entries' | 'new' | 'edit' | 'preview' | 'publication' | 'metrics' | 'settings'; id?: number };
 
 function readRoute(): Route {
   const path = location.hash.slice(1);
+  if (path === '/blogs') return { kind: 'blogs' };
+  if (path === '/blogs/nuevo') return { kind: 'new-blog' };
+  if (path === '/blogs/datos') return { kind: 'blog-data' };
+  if (path === '/configuracion') return { kind: 'settings' };
+  if (path === '/perfil') return { kind: 'profile' };
   const match = /^\/entradas\/(\d+)$/.exec(path);
   if (match) return { kind: 'edit', id: Number(match[1]) };
   if (path === '/entradas/nueva') return { kind: 'new' };
-  if (path === '/landing') return { kind: 'landing' };
+  if (path === '/entradas') return { kind: 'entries' };
+  if (path === '/landing' || path === '/secciones') return { kind: 'sections' };
+  if (path === '/vista-previa') return { kind: 'preview' };
   if (path === '/publicacion') return { kind: 'publication' };
   if (path === '/metricas') return { kind: 'metrics' };
-  return { kind: 'entries' };
+  return { kind: 'overview' };
 }
 
 function SignIn({ accept }: { accept: (session: Session) => void }) {
@@ -30,9 +41,11 @@ function SignIn({ accept }: { accept: (session: Session) => void }) {
     setBusy(true);
     const form = new FormData(event.currentTarget);
     try {
-      accept(await api<Session>('/auth/login', json('POST', {
+      const session = await api<Session>('/auth/login', json('POST', {
         username: form.get('username'), password: form.get('password'),
-      })));
+      }));
+      if (!location.hash) location.hash = '#/blogs';
+      accept(session);
     } catch (ex) { setError(describe(ex)); }
     finally { setBusy(false); }
   }
@@ -77,16 +90,24 @@ function Setup({ onCreate }: { onCreate: (blog: Blog) => void }) {
 }
 
 const links = [
-  { title: 'Entradas', href: '#/entradas', matches: ['entries', 'new', 'edit'], mark: 'lines' },
-  { title: 'Landing', href: '#/landing', matches: ['landing'], mark: 'panel' },
+  { title: 'Resumen', href: '#/resumen', matches: ['overview'], mark: 'chart' },
+  { title: 'Mis blogs', href: '#/blogs', matches: ['blogs', 'new-blog', 'blog-data'], mark: 'panel' },
+  { title: 'Perfil', href: '#/perfil', matches: ['profile'], mark: 'panel' },
+  { title: 'Secciones', href: '#/secciones', matches: ['sections'], mark: 'lines' },
+  { title: 'Publicaciones', href: '#/entradas', matches: ['entries', 'new', 'edit'], mark: 'lines' },
+  { title: 'Vista previa', href: '#/vista-previa', matches: ['preview'], mark: 'panel' },
   { title: 'Publicación', href: '#/publicacion', matches: ['publication'], mark: 'publish' },
   { title: 'Analíticas', href: '#/metricas', matches: ['metrics'], mark: 'chart' },
+  { title: 'Configuración', href: '#/configuracion', matches: ['settings'], mark: 'panel' },
 ];
 
 function Workspace({ session, close }: { session: Session; close: () => void }) {
   const [route, setRoute] = useState(readRoute);
   const [blogs, setBlogs] = useState<Blog[] | null>(null);
-  const [blogId, setBlogId] = useState<number | null>(null);
+  const [blogId, setBlogId] = useState<number | null>(() => {
+    try { return Number(sessionStorage.getItem('webapis-active-blog')) || null; }
+    catch { return null; }
+  });
   const [error, setError] = useState('');
   const [logoutBusy, setLogoutBusy] = useState(false);
 
@@ -100,7 +121,16 @@ function Workspace({ session, close }: { session: Session; close: () => void }) 
 
   useEffect(loadBlogs, []);
   useEffect(() => {
-    const update = () => setRoute(readRoute());
+    if (blogId !== null) {
+      try { sessionStorage.setItem('webapis-active-blog', String(blogId)); }
+      catch { /* El selector sigue funcionando durante esta sesión. */ }
+    }
+  }, [blogId]);
+  useEffect(() => {
+    const update = () => {
+      setRoute(readRoute());
+      document.getElementById('panel-content')?.focus();
+    };
     window.addEventListener('hashchange', update);
     return () => window.removeEventListener('hashchange', update);
   }, []);
@@ -116,22 +146,36 @@ function Workspace({ session, close }: { session: Session; close: () => void }) 
   }
 
   const activeBlog = blogs?.find((item) => item.blog_id === blogId);
+  function addBlog(newBlog: Blog) {
+    setBlogs((previous) => [...(previous ?? []), newBlog]);
+    setBlogId(newBlog.blog_id);
+    location.hash = '#/blogs/datos';
+  }
+
+  function switchBlog(nextId: number) {
+    setBlogId(nextId);
+    if (route.kind === 'edit' || route.kind === 'new' || route.kind === 'new-blog') location.hash = '#/entradas';
+  }
+
+  function updateBlog(updated: Blog) {
+    setBlogs((previous) => previous?.map((item) => item.blog_id === updated.blog_id ? updated : item) ?? null);
+  }
   return <div className="workspace">
     <a className="skip" href="#panel-content" onClick={(event) => {
       event.preventDefault();
       document.getElementById('panel-content')?.focus();
     }}>Saltar al contenido</a>
     <aside className="sidebar">
-      <a className="sidebar-brand" href="#/entradas"><span className="logo" aria-hidden="true">/</span><span>Bitácora</span></a>
-      {activeBlog && <div className="blog-context">
-        {blogs!.length > 1
-          ? <select aria-label="Blog activo" value={blogId ?? ''} onChange={(e) => setBlogId(Number(e.target.value))}>
-            {blogs!.map((item) => <option key={item.blog_id} value={item.blog_id}>{item.name}</option>)}
+      <a className="sidebar-brand" href="#/resumen"><span className="logo" aria-hidden="true">/</span><span>Bitácora</span></a>
+      {blogs && <div className="blog-context">
+        {activeBlog && <label>Blog activo
+          <select value={blogId ?? ''} onChange={(e) => switchBlog(Number(e.target.value))}>
+            {blogs.map((item) => <option key={item.blog_id} value={item.blog_id}>{item.name}</option>)}
           </select>
-          : <span>{activeBlog.name}</span>}
+        </label>}
       </div>}
       <nav aria-label="Panel editorial">
-        {activeBlog && links.map((link) => <a key={link.href} href={link.href}
+        {blogs && links.filter((link) => activeBlog || link.href === '#/blogs').map((link) => <a key={link.href} href={link.href}
           aria-current={link.matches.includes(route.kind) ? 'page' : undefined}>
           <span className={'nav-mark ' + link.mark} aria-hidden="true" />{link.title}
         </a>)}
@@ -144,13 +188,23 @@ function Workspace({ session, close }: { session: Session; close: () => void }) 
     <main id="panel-content" className="workspace-main" tabIndex={-1}>
       <Feedback error={error} />
       {!blogs && (error ? <button className="secondary" onClick={loadBlogs}>Reintentar</button> : <p role="status">Cargando el panel…</p>)}
-      {blogs?.length === 0 && <Setup onCreate={(newBlog) => { setBlogs([newBlog]); setBlogId(newBlog.blog_id); }} />}
+      {blogs && (route.kind === 'blogs' || (blogs.length === 0 && route.kind !== 'new-blog')) &&
+        <BlogLibrary blogs={blogs} activeId={blogId} choose={switchBlog} />}
+      {blogs && route.kind === 'new-blog' && <Setup onCreate={addBlog} />}
       {activeBlog && <>
+        {route.kind === 'overview' && <Overview key={activeBlog.blog_id} blog={activeBlog} />}
         {route.kind === 'entries' && <Entries key={activeBlog.blog_id} blog={activeBlog} />}
         {(route.kind === 'new' || route.kind === 'edit') && <EntryEditor key={activeBlog.blog_id + '/' + (route.id ?? 'new')}
           blogId={activeBlog.blog_id} id={route.id} />}
-        {route.kind === 'landing' && <LandingEditor blogIds={blogs!.map((item) => item.blog_id)} />}
-        {route.kind === 'publication' && <PublicationView key={activeBlog.blog_id} blogId={activeBlog.blog_id} />}
+        {route.kind === 'blog-data' && <BlogSettings key={activeBlog.blog_id} blog={activeBlog} onChange={updateBlog} view="metadata" />}
+        {route.kind === 'profile' && <div className="stack" key={activeBlog.blog_id}>
+          <SiteContent blog={activeBlog} tab="profile" />
+          <BlogSettings blog={activeBlog} onChange={updateBlog} view="portrait" />
+        </div>}
+        {route.kind === 'sections' && <SiteContent key={activeBlog.blog_id} blog={activeBlog} tab="sections" />}
+        {(route.kind === 'preview' || route.kind === 'publication') && <PublicationView key={activeBlog.blog_id + route.kind}
+          blogId={activeBlog.blog_id} preview={route.kind === 'preview'} />}
+        {route.kind === 'settings' && <DeploymentSettings key={activeBlog.blog_id} blog={activeBlog} />}
         {route.kind === 'metrics' && <MetricsView key={activeBlog.blog_id} blogId={activeBlog.blog_id} />}
       </>}
     </main>
